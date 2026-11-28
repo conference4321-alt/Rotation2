@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أين أنا؟ بيت أو عمل</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e2e5ea;--work:#c2410c;--workbg:#ffedd5;--home:#15803d;--homebg:#dcfce7;--accent:#2563eb;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1b2027;--text:#eef0f3;--muted:#9aa3af;--line:#2d343d;--work:#fdba74;--workbg:#3b2210;--home:#86efac;--homebg:#0f2f1b;--accent:#60a5fa;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111418;--card:#1b2027;--text:#eef0f3;--muted:#9aa3af;--line:#2d343d;--work:#fdba74;--workbg:#3b2210;--home:#86efac;--homebg:#0f2f1b;--accent:#60a5fa;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:8px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;font-size:1rem;font-family:inherit}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:1rem;font-family:inherit}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#res{text-align:center;border-radius:14px;padding:20px;margin-bottom:14px}
+#res.work{background:var(--workbg);color:var(--work)}#res.home{background:var(--homebg);color:var(--home)}
+#res .big{font-size:2.2rem;font-weight:700}
+#res .sm{font-size:.95rem;margin-top:6px;color:var(--text)}
+.muted{color:var(--muted);font-size:.85rem}
+details summary{cursor:pointer;font-weight:600}
+.err{color:var(--work)}
+</style>
+</head>
+<body>
+<main>
+<h1>أين أنا؟ بيت أو عمل</h1>
+
+<div id="res" class="card"><div class="big">…</div></div>
+
+<div class="card">
+<div class="tabs"><button id="tg" class="on">ميلادي</button><button id="th">هجري</button></div>
+<div id="gbox"><label for="gd">التاريخ الميلادي</label><input type="date" id="gd"></div>
+<div id="hbox" hidden>
+<div class="row">
+<div><label for="hdd">اليوم</label><select id="hdd"></select></div>
+<div><label for="hmm">الشهر</label><select id="hmm"></select></div>
+<div><label for="hyy">السنة</label><input type="number" id="hyy" min="1300" max="1500"></div>
+</div>
+</div>
+<div id="info" class="muted" style="margin-top:10px"></div>
+</div>
+
+<details class="card" id="set">
+<summary>الإعدادات</summary>
+<label for="anchor">يوم الثلاثاء الذي تذهب فيه للعمل (أي دورة، ميلادي)</label>
+<input type="date" id="anchor">
+<div class="row">
+<div><label for="wd">أيام العمل</label><input type="number" id="wd" min="1" max="60" value="7"></div>
+<div><label for="hd">أيام البيت</label><input type="number" id="hd" min="1" max="60" value="7"></div>
+</div>
+<p class="muted">يوم الذهاب يُحسب عمل، ويوم العودة يُحسب بيت.</p>
+</details>
+</main>
+
+<script>
+const HM=["محرم","صفر","ربيع الأول","ربيع الآخر","جمادى الأولى","جمادى الآخرة","رجب","شعبان","رمضان","شوال","ذو القعدة","ذو الحجة"];
+const DAYS=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+const GM=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const $=id=>document.getElementById(id);
+const HF=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn",{day:"numeric",month:"numeric",year:"numeric",timeZone:"UTC"});
+const DAY=86400000;
+let mode="g",cfg={anchor:"",w:7,h:7};
+try{const s=localStorage.getItem("rot");if(s)cfg=Object.assign(cfg,JSON.parse(s))}catch(e){}
+
+function parseISO(s){if(!s)return null;const[a,b,c]=s.split("-").map(Number);return Date.UTC(a,b-1,c)}
+function toHijri(t){const p=HF.formatToParts(new Date(t));const o={};p.forEach(x=>o[x.type]=x.value);return{d:+o.day,m:+o.month,y:parseInt(o.year)}}
+function hijriToTime(y,m,d){
+  let t=Date.UTC(Math.floor(y*0.97023+621.57)-1,0,1);
+  for(let i=0;i<800;i++,t+=DAY){const h=toHijri(t);if(h.y===y&&h.m===m&&h.d===d)return t}
+  return null}
+function fmtG(t){const x=new Date(t);return `${DAYS[x.getUTCDay()]} ${x.getUTCDate()} ${GM[x.getUTCMonth()]} ${x.getUTCFullYear()}`}
+function fmtH(t){const h=toHijri(t);return `${h.d} ${HM[h.m-1]} ${h.y} هـ`}
+
+function status(t){
+  const a=parseISO(cfg.anchor);if(a===null)return null;
+  const W=cfg.w,H=cfg.h,C=W+H;
+  const n=Math.round((t-a)/DAY);
+  const pos=((n%C)+C)%C;
+  const work=pos<W;
+  const left=work?W-pos:C-pos;
+  return{work,next:t+left*DAY,left}}
+
+function render(){
+  const res=$("res"),info=$("info");let t=null;
+  if(mode==="g"){t=parseISO($("gd").value)}
+  else{t=hijriToTime(+$("hyy").value,+$("hmm").value,+$("hdd").value);
+    if(t===null&&$("hyy").value){info.innerHTML='<span class="err">هذا التاريخ الهجري غير موجود</span>';return}}
+  if(t===null){info.textContent="";return}
+  info.innerHTML=`${fmtG(t)}<br>${fmtH(t)}`;
+  const s=status(t);
+  if(!s){res.className="card";res.innerHTML='<div class="sm">حدد تاريخ الذهاب للعمل من الإعدادات أولاً</div>';$("set").open=true;return}
+  res.className="card "+(s.work?"work":"home");
+  res.innerHTML=`<div class="big">${s.work?"في العمل 🛠️":"في البيت 🏠"}</div>
+  <div class="sm">${s.work?"ترجع للبيت":"تذهب للعمل"} يوم ${fmtG(s.next)}<br><span class="muted">${fmtH(s.next)}</span></div>`}
+
+function setDate(t){
+  const x=new Date(t);
+  $("gd").value=x.toISOString().slice(0,10);
+  const h=toHijri(t);$("hdd").value=h.d;$("hmm").value=h.m;$("hyy").value=h.y}
+
+for(let i=1;i<=30;i++)$("hdd").add(new Option(i,i));
+HM.forEach((n,i)=>$("hmm").add(new Option(n,i+1)));
+
+function setMode(m){mode=m;$("tg").classList.toggle("on",m==="g");$("th").classList.toggle("on",m==="h");$("gbox").hidden=m!=="g";$("hbox").hidden=m!=="h";
+  if(m==="h"){const t=parseISO($("gd").value);if(t!==null){const h=toHijri(t);$("hdd").value=h.d;$("hmm").value=h.m;$("hyy").value=h.y}}
+  else{const t=hijriToTime(+$("hyy").value,+$("hmm").value,+$("hdd").value);if(t!==null)$("gd").value=new Date(t).toISOString().slice(0,10)}
+  render()}
+$("tg").onclick=()=>setMode("g");$("th").onclick=()=>setMode("h");
+["gd","hdd","hmm","hyy"].forEach(i=>$(i).addEventListener("input",render));
+
+function save(){
+  cfg.anchor=$("anchor").value;cfg.w=Math.max(1,+$("wd").value||7);cfg.h=Math.max(1,+$("hd").value||7);
+  try{localStorage.setItem("rot",JSON.stringify(cfg))}catch(e){}
+  render()}
+["anchor","wd","hd"].forEach(i=>$(i).addEventListener("input",save));
+$("anchor").value=cfg.anchor;$("wd").value=cfg.w;$("hd").value=cfg.h;
+
+const now=new Date();setDate(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
+render();
+</script>
+</body>
+</html>
