@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>أين أنا؟ بيت أو عمل</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#6b7280;--line:#e2e5ea;--work:#c2410c;--workbg:#ffedd5;--home:#15803d;--homebg:#dcfce7;--accent:#2563eb;
@@ -126,6 +130,7 @@ $("anchor").value=cfg.anchor;$("wd").value=cfg.w;$("hd").value=cfg.h;
 
 const now=new Date();setDate(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()));
 render();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
 </script>
 </body>
 </html>
